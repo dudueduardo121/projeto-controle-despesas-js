@@ -1,74 +1,566 @@
 <!DOCTYPE html>
-<html lang="pt-br">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="./style.css" />
-    <title>Controle de despesas</title>
-  </head>
-  <body>
-    <h2>Controle de despesas</h2>
-    <div class="msgErro">
-      <p>Por favor preenha os campos nome e valor</p>
-    </div>
-    <div class="msgSucesso">
-        <p>Transação adicionada com sucesso.</p>
-    </div>
-    <div class="msgExclusao">
-        <p>Transação removida com sucesso.</p>
-    </div>
+<html lang="pt-BR">
 
-    <div class="container">
-      <div class="balanco-atual">
-        <h4>Saldo atual</h4>
-        
-        <h1 id="balance" class="balance"></h1>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="Controle financeiro inteligente para casais: gerencie receitas, despesas individuais e compartilhadas com divisão justa." />
+  <title>Nosso Saldo — Controle Financeiro para Casais</title>
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234F46E5'/%3E%3Ccircle cx='12.5' cy='16' r='6' fill='%2334D399' fill-opacity='0.9'/%3E%3Ccircle cx='19.5' cy='16' r='6' fill='%23F472B6' fill-opacity='0.85'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+  <a href="#main-content" class="skip-link">Ir para o conteúdo principal</a>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="9" fill="currentColor" class="brand-bg" />
+            <circle cx="12.5" cy="16" r="5.8" fill="#34D399" fill-opacity="0.92" />
+            <circle cx="19.5" cy="16" r="5.8" fill="#F472B6" fill-opacity="0.88" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Nosso Saldo</h1>
+          <p class="brand-subtitle" id="header-couple-names">Finanças do Casal</p>
+        </div>
       </div>
 
-      <div class="inc-exp-container">
-        <div>
-          <h4>Receitas</h4>
-          <p id="money-plus" class="money plus"></p>
-        </div>
-
-        <div>
-          <h4>Despesas</h4>
-          <p id="money-minus" class="money minus"></p>
-        </div>
+      <!-- Month Navigation -->
+      <div class="month-nav" role="group" aria-label="Navegação de período">
+        <button type="button" class="icon-btn" id="btn-prev-month" aria-label="Mês anterior" title="Mês anterior">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <button type="button" class="month-label-btn" id="btn-toggle-all-months"
+          title="Clique para alternar entre o mês atual e todos os meses">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="4" rx="2" />
+            <path d="M16 2v4" />
+            <path d="M8 2v4" />
+            <path d="M3 10h18" />
+          </svg>
+          <span id="current-period-label">Dezembro 2026</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-next-month" aria-label="Próximo mês" title="Próximo mês">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
       </div>
 
-      <div class="container-section">
-        <div class="container-transacoes">
-          <h3>Transações</h3>
-          
-          <ul id="transactions" class="transactions">
-            
-          </ul>
+      <!-- Header Actions -->
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost" id="btn-open-settings" aria-label="Configurar casal e dados"
+          title="Configurar perfis do casal, divisão e backup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span class="btn-label">Casal</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="Alternar tema claro e escuro"
+          title="Alternar tema">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="btn-focus-form">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="M12 5v14" />
+          </svg>
+          <span>Nova transação</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="app-main">
+    <!-- Scope Filter Bar -->
+    <section class="scope-bar" aria-label="Filtro por pessoa do casal">
+      <div class="scope-tabs" role="tablist" aria-label="Visualizar finanças de">
+        <button type="button" role="tab" class="scope-tab is-active" data-scope-filter="all" aria-selected="true">
+          <span class="scope-dot scope-dot-all" aria-hidden="true"></span>
+          <span>Visão Geral</span>
+        </button>
+        <button type="button" role="tab" class="scope-tab" data-scope-filter="partner1" aria-selected="false">
+          <span class="avatar-dot" id="tab-avatar-p1" aria-hidden="true">P1</span>
+          <span id="tab-name-p1">Parceiro 1</span>
+        </button>
+        <button type="button" role="tab" class="scope-tab" data-scope-filter="partner2" aria-selected="false">
+          <span class="avatar-dot" id="tab-avatar-p2" aria-hidden="true">P2</span>
+          <span id="tab-name-p2">Parceiro 2</span>
+        </button>
+        <button type="button" role="tab" class="scope-tab" data-scope-filter="shared" aria-selected="false">
+          <span class="scope-dot scope-dot-shared" aria-hidden="true"></span>
+          <span>Compartilhadas</span>
+        </button>
+      </div>
+
+      <button type="button" class="split-pill" id="btn-split-badge"
+        title="Clique para alterar a regra de divisão do casal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 3h5v5" />
+          <path d="M8 3H3v5" />
+          <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />
+          <path d="m15 9 6-6" />
+        </svg>
+        <span id="split-mode-label">Divisão: 50% / 50%</span>
+      </button>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid" aria-label="Resumo financeiro">
+      <article class="kpi-card kpi-balance">
+        <div class="kpi-header">
+          <span class="kpi-label">Saldo do período</span>
+          <span class="kpi-icon kpi-icon-balance" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+          </span>
         </div>
-  
-        <div class="container-form">
-          <h3>Adicionar transação</h3>
-          
-          <form id="form">
-            <div class="form-control">
-              <label for="text">Nome</label>
-              <input autofocus type="text" id="text" placeholder="Nome da transação" />
+        <p class="kpi-value" id="kpi-balance">R$ 0,00</p>
+        <p class="kpi-meta" id="kpi-balance-meta">Sem movimentações no período</p>
+      </article>
+
+      <article class="kpi-card kpi-income">
+        <div class="kpi-header">
+          <span class="kpi-label">Receitas</span>
+          <span class="kpi-icon kpi-icon-income" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 12 7-7 7 7" />
+              <path d="M12 19V5" />
+            </svg>
+          </span>
+        </div>
+        <p class="kpi-value text-income" id="kpi-income">R$ 0,00</p>
+        <p class="kpi-meta" id="kpi-income-meta">0 lançamentos</p>
+      </article>
+
+      <article class="kpi-card kpi-expense">
+        <div class="kpi-header">
+          <span class="kpi-label">Despesas</span>
+          <span class="kpi-icon kpi-icon-expense" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14" />
+              <path d="m19 12-7 7-7-7" />
+            </svg>
+          </span>
+        </div>
+        <p class="kpi-value text-expense" id="kpi-expense">R$ 0,00</p>
+        <p class="kpi-meta" id="kpi-expense-meta">0 lançamentos</p>
+      </article>
+
+      <article class="kpi-card kpi-settlement">
+        <div class="kpi-header">
+          <span class="kpi-label">Acerto do Casal</span>
+          <span class="kpi-icon kpi-icon-settlement" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7 16 3-3-3-3" />
+              <path d="M10 13H4" />
+              <path d="m17 8-3 3 3 3" />
+              <path d="M14 11h6" />
+            </svg>
+          </span>
+        </div>
+        <p class="kpi-value kpi-settlement-text" id="kpi-settlement-main">Tudo quitado</p>
+        <p class="kpi-meta" id="kpi-settlement-meta">Nenhuma despesa compartilhada pendente</p>
+      </article>
+    </section>
+
+    <!-- Main Workspace -->
+    <div class="workspace-grid">
+      <!-- Left Column: Insights + Transactions -->
+      <div class="workspace-primary">
+        <!-- Visual Insights Row -->
+        <section class="insights-grid" aria-label="Análises financeiras do casal">
+          <!-- Couple Breakdown Card -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Balanço por Pessoa</h2>
+                <p class="card-subtitle">Comparativo de receitas e gastos no período</p>
+              </div>
             </div>
-    
-            <div class="form-control">
-              <label for="amount">Valor <br />
-                <small>(negativo - despesas, positivo - receitas)</small>
+            <div id="couple-breakdown-content" class="couple-breakdown">
+              <!-- Rendered by JS -->
+            </div>
+          </article>
+
+          <!-- Category Donut Card -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Despesas por Categoria</h2>
+                <p class="card-subtitle" id="category-chart-subtitle">Distribuição dos gastos</p>
+              </div>
+            </div>
+            <div id="category-breakdown-content" class="category-breakdown">
+              <!-- Rendered by JS -->
+            </div>
+          </article>
+        </section>
+
+        <!-- Transactions Card -->
+        <section class="card transactions-card" aria-label="Lista de transações">
+          <div class="card-header transactions-header">
+            <div>
+              <h2 class="card-title">
+                Transações
+                <span class="count-badge" id="transactions-count">0</span>
+              </h2>
+              <p class="card-subtitle" id="transactions-subtitle">Histórico detalhado do período</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" id="btn-export-csv"
+              title="Exportar transações filtradas em planilha CSV">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" x2="12" y1="15" y2="3" />
+              </svg>
+              <span>Exportar CSV</span>
+            </button>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="filters-toolbar">
+            <div class="search-field">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="search" id="filter-search" placeholder="Buscar descrição ou nota..."
+                aria-label="Buscar transações" />
+            </div>
+
+            <div class="filter-selects">
+              <select id="filter-type" aria-label="Filtrar por tipo">
+                <option value="all">Todos os tipos</option>
+                <option value="income">Receitas</option>
+                <option value="expense">Despesas</option>
+              </select>
+
+              <select id="filter-category" aria-label="Filtrar por categoria">
+                <option value="all">Todas as categorias</option>
+              </select>
+
+              <select id="filter-sort" aria-label="Ordenar transações">
+                <option value="date-desc">Mais recentes</option>
+                <option value="date-asc">Mais antigas</option>
+                <option value="amount-desc">Maior valor</option>
+                <option value="amount-asc">Menor valor</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Transactions List -->
+          <ul id="transactions-list" class="transactions-list" aria-live="polite"></ul>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-illustration" aria-hidden="true">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="14" x="2" y="5" rx="2" />
+                <line x1="2" x2="22" y1="10" y2="10" />
+              </svg>
+            </div>
+            <h3 class="empty-title" id="empty-state-title">Nenhuma transação encontrada</h3>
+            <p class="empty-description" id="empty-state-desc">
+              Cadastre sua primeira receita ou despesa ao lado, ou carregue um exemplo pronto para explorar os recursos
+              para casais.
+            </p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-load-demo">
+                Carregar dados de exemplo
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-filters" hidden>
+                Limpar filtros
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Sticky Add/Edit Form -->
+      <aside class="workspace-sidebar">
+        <section class="card form-card" id="transaction-form-card" aria-labelledby="form-heading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="form-heading">Nova transação</h2>
+              <p class="card-subtitle" id="form-subheading">Registre receitas ou despesas em segundos</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-edit" hidden>
+              Cancelar
+            </button>
+          </div>
+
+          <form id="transaction-form" novalidate>
+            <input type="hidden" id="tx-id" value="" />
+
+            <!-- Type Segmented Control -->
+            <fieldset class="form-group">
+              <legend class="sr-only">Tipo de transação</legend>
+              <div class="type-toggle" role="radiogroup" aria-label="Tipo de transação">
+                <label class="type-option type-option-expense">
+                  <input type="radio" name="tx-type" value="expense" checked />
+                  <span class="type-option-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 5v14" />
+                      <path d="m19 12-7 7-7-7" />
+                    </svg>
+                    Despesa
+                  </span>
+                </label>
+                <label class="type-option type-option-income">
+                  <input type="radio" name="tx-type" value="income" />
+                  <span class="type-option-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12 7-7 7 7" />
+                      <path d="M12 19V5" />
+                    </svg>
+                    Receita
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Description -->
+            <div class="form-group">
+              <label for="tx-title" class="form-label">Descrição</label>
+              <input type="text" id="tx-title" name="title" placeholder="Ex: Supermercado, Aluguel, Salário..."
+                maxlength="80" autocomplete="off" required />
+              <span class="field-error" id="error-title" role="alert"></span>
+            </div>
+
+            <!-- Amount + Date -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="tx-amount" class="form-label">Valor</label>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix" aria-hidden="true">R$</span>
+                  <input type="text" inputmode="decimal" id="tx-amount" name="amount" placeholder="0,00"
+                    autocomplete="off" required />
+                </div>
+                <span class="field-error" id="error-amount" role="alert"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="tx-date" class="form-label">Data</label>
+                <input type="date" id="tx-date" name="date" required />
+                <span class="field-error" id="error-date" role="alert"></span>
+              </div>
+            </div>
+
+            <!-- Owner / Scope -->
+            <fieldset class="form-group">
+              <legend class="form-label">Pertence a</legend>
+              <div class="pill-group" role="radiogroup" aria-label="Responsável pela transação">
+                <label class="pill-option">
+                  <input type="radio" name="tx-owner" value="partner1" checked />
+                  <span class="pill-label">
+                    <span class="pill-dot" id="form-dot-p1" aria-hidden="true"></span>
+                    <span id="form-label-p1">Parceiro 1</span>
+                  </span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="tx-owner" value="partner2" />
+                  <span class="pill-label">
+                    <span class="pill-dot" id="form-dot-p2" aria-hidden="true"></span>
+                    <span id="form-label-p2">Parceiro 2</span>
+                  </span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="tx-owner" value="shared" />
+                  <span class="pill-label">
+                    <span class="pill-dot pill-dot-shared" aria-hidden="true"></span>
+                    <span>Casal</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Paid By (Progressive disclosure: only for Shared Expenses) -->
+            <fieldset class="form-group paid-by-group" id="paid-by-group" hidden>
+              <legend class="form-label">
+                Quem pagou?
+                <span class="label-hint">(usado no acerto do casal)</span>
+              </legend>
+              <div class="pill-group" role="radiogroup" aria-label="Quem pagou a despesa compartilhada">
+                <label class="pill-option">
+                  <input type="radio" name="tx-paid-by" value="partner1" checked />
+                  <span class="pill-label" id="paidby-label-p1">Parceiro 1</span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="tx-paid-by" value="partner2" />
+                  <span class="pill-label" id="paidby-label-p2">Parceiro 2</span>
+                </label>
+                <label class="pill-option">
+                  <input type="radio" name="tx-paid-by" value="joint" />
+                  <span class="pill-label">Conta Conjunta</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Category -->
+            <div class="form-group">
+              <label for="tx-category" class="form-label">Categoria</label>
+              <select id="tx-category" name="category" required></select>
+            </div>
+
+            <!-- Optional Note -->
+            <div class="form-group">
+              <label for="tx-note" class="form-label">
+                Observação <span class="label-hint">(opcional)</span>
               </label>
-              <input type="number" id="amount" placeholder="Valor da transação" />
+              <input type="text" id="tx-note" name="note" placeholder="Ex: Parcela 2/6, Mercado do mês..."
+                maxlength="120" autocomplete="off" />
             </div>
-    
-            <button class="btn">Adicionar</button>
+
+            <button type="submit" class="btn btn-submit btn-submit-expense" id="btn-submit-tx">
+              Adicionar despesa
+            </button>
           </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Couple Settings & Data Modal -->
+  <dialog id="settings-modal" class="modal" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="settings-modal-title">Configurações do Casal</h2>
+          <p class="modal-subtitle">Personalize nomes, cores e a regra de divisão financeira</p>
         </div>
+        <button type="button" class="icon-btn" id="btn-close-settings" aria-label="Fechar configurações">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
       </div>
 
-    </div>
+      <form id="settings-form" class="modal-body">
+        <!-- Partner 1 & 2 Profiles -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">Perfis</h3>
+          <div class="partners-grid">
+            <div class="partner-config-card">
+              <label for="setting-p1-name" class="form-label">Pessoa 1</label>
+              <input type="text" id="setting-p1-name" maxlength="24" placeholder="Ex: Ana" required />
+              <div class="color-picker-row" id="p1-color-swatches" role="radiogroup" aria-label="Cor da Pessoa 1"></div>
+            </div>
 
-    <script src="script.js"></script>
-  </body>
+            <div class="partner-config-card">
+              <label for="setting-p2-name" class="form-label">Pessoa 2</label>
+              <input type="text" id="setting-p2-name" maxlength="24" placeholder="Ex: Lucas" required />
+              <div class="color-picker-row" id="p2-color-swatches" role="radiogroup" aria-label="Cor da Pessoa 2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Split Rule -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">Regra de divisão (Despesas do Casal)</h3>
+          <div class="split-options">
+            <label class="split-option-card">
+              <input type="radio" name="split-mode" value="equal" checked />
+              <div class="split-option-body">
+                <strong>Igualitária (50% / 50%)</strong>
+                <span>Cada pessoa arca com metade das despesas compartilhadas.</span>
+              </div>
+            </label>
+
+            <label class="split-option-card">
+              <input type="radio" name="split-mode" value="proportional" />
+              <div class="split-option-body">
+                <strong>Proporcional à renda</strong>
+                <span>Cada pessoa contribui na mesma proporção das suas receitas no período.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Salvar preferências</button>
+        </div>
+      </form>
+
+      <!-- Data & Backup -->
+      <div class="modal-footer-data">
+        <h3 class="settings-section-title">Backup e dados</h3>
+        <div class="data-actions-grid">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-export-json">
+            Exportar backup (JSON)
+          </button>
+          <label class="btn btn-outline btn-sm file-btn">
+            Importar backup (JSON)
+            <input type="file" id="input-import-json" accept="application/json" hidden />
+          </label>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-modal-demo">
+            Carregar dados de exemplo
+          </button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-all">
+            Apagar todas as transações
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./script.js" defer></script>
+</body>
+
 </html>
