@@ -65,6 +65,23 @@
 
       <!-- Header Actions -->
       <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-open-calc" aria-label="Abrir calculadora"
+          title="Abrir calculadora (tecla C)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="16" height="20" x="4" y="2" rx="2" />
+            <line x1="8" x2="16" y1="6" y2="6" />
+            <line x1="16" x2="16" y1="14" y2="18" />
+            <path d="M16 10h.01" />
+            <path d="M12 10h.01" />
+            <path d="M8 10h.01" />
+            <path d="M12 14h.01" />
+            <path d="M8 14h.01" />
+            <path d="M12 18h.01" />
+            <path d="M8 18h.01" />
+          </svg>
+        </button>
+
         <button type="button" class="btn btn-ghost" id="btn-open-settings" aria-label="Configurar casal e dados"
           title="Configurar perfis do casal, divisão e backup">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -131,17 +148,29 @@
         </button>
       </div>
 
-      <button type="button" class="split-pill" id="btn-split-badge"
-        title="Clique para alterar a regra de divisão do casal">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M16 3h5v5" />
-          <path d="M8 3H3v5" />
-          <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />
-          <path d="m15 9 6-6" />
-        </svg>
-        <span id="split-mode-label">Divisão: 50% / 50%</span>
-      </button>
+      <div class="scope-bar-actions">
+        <button type="button" class="split-pill" id="btn-open-insights"
+          title="Abrir Balanço por Pessoa e Despesas por Categoria">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+          </svg>
+          <span>Análises</span>
+        </button>
+
+        <button type="button" class="split-pill" id="btn-split-badge"
+          title="Clique para alterar a regra de divisão do casal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 3h5v5" />
+            <path d="M8 3H3v5" />
+            <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />
+            <path d="m15 9 6-6" />
+          </svg>
+          <span id="split-mode-label">Divisão: 50% / 50%</span>
+        </button>
+      </div>
     </section>
 
     <!-- KPI Cards -->
@@ -210,39 +239,10 @@
       </article>
     </section>
 
-    <!-- Main Workspace -->
+    <!-- Main Workspace: Transactions + Quick Form Above the Fold -->
     <div class="workspace-grid">
-      <!-- Left Column: Insights + Transactions -->
+      <!-- Left Column: Transactions List First -->
       <div class="workspace-primary">
-        <!-- Visual Insights Row -->
-        <section class="insights-grid" aria-label="Análises financeiras do casal">
-          <!-- Couple Breakdown Card -->
-          <article class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Balanço por Pessoa</h2>
-                <p class="card-subtitle">Comparativo de receitas e gastos no período</p>
-              </div>
-            </div>
-            <div id="couple-breakdown-content" class="couple-breakdown">
-              <!-- Rendered by JS -->
-            </div>
-          </article>
-
-          <!-- Category Donut Card -->
-          <article class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Despesas por Categoria</h2>
-                <p class="card-subtitle" id="category-chart-subtitle">Distribuição dos gastos</p>
-              </div>
-            </div>
-            <div id="category-breakdown-content" class="category-breakdown">
-              <!-- Rendered by JS -->
-            </div>
-          </article>
-        </section>
-
         <!-- Transactions Card -->
         <section class="card transactions-card" aria-label="Lista de transações">
           <div class="card-header transactions-header">
@@ -265,35 +265,47 @@
             </button>
           </div>
 
-          <!-- Filter Bar -->
+          <!-- Clean Single-Row Filter Bar -->
           <div class="filters-toolbar">
             <div class="search-field">
-              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              <input type="search" id="filter-search" placeholder="Buscar descrição ou nota..."
+              <input type="search" id="filter-search" placeholder="Buscar por nome, categoria ou nota..."
                 aria-label="Buscar transações" />
             </div>
 
-            <div class="filter-selects">
-              <select id="filter-type" aria-label="Filtrar por tipo">
-                <option value="all">Todos os tipos</option>
-                <option value="income">Receitas</option>
-                <option value="expense">Despesas</option>
-              </select>
+            <div class="quick-filter-chips" role="tablist" aria-label="Filtro rápido de transações">
+              <button type="button" role="tab" class="filter-chip is-active" data-quick-filter="all"
+                aria-selected="true">
+                Todos
+              </button>
+              <button type="button" role="tab" class="filter-chip" data-quick-filter="pending" aria-selected="false">
+                Pendentes
+              </button>
+              <button type="button" role="tab" class="filter-chip" data-quick-filter="paid" aria-selected="false">
+                Quitadas
+              </button>
+              <button type="button" role="tab" class="filter-chip" data-quick-filter="income" aria-selected="false">
+                Receitas
+              </button>
+            </div>
+          </div>
 
-              <select id="filter-category" aria-label="Filtrar por categoria">
-                <option value="all">Todas as categorias</option>
-              </select>
-
-              <select id="filter-sort" aria-label="Ordenar transações">
-                <option value="date-desc">Mais recentes</option>
-                <option value="date-asc">Mais antigas</option>
-                <option value="amount-desc">Maior valor</option>
-                <option value="amount-asc">Menor valor</option>
-              </select>
+          <!-- Expense Paid Progress Bar -->
+          <div id="paid-progress-bar" class="paid-progress-card" hidden>
+            <div class="paid-progress-top">
+              <div class="paid-progress-title">
+                <span class="paid-progress-dot" id="paid-progress-dot" aria-hidden="true"></span>
+                <span id="paid-progress-label">0 de 0 despesas quitadas</span>
+              </div>
+              <span class="paid-progress-remaining" id="paid-progress-remaining"></span>
+            </div>
+            <div class="paid-progress-track" role="progressbar" id="paid-progressbar" aria-valuemin="0"
+              aria-valuemax="100" aria-valuenow="0" aria-label="Progresso de despesas quitadas">
+              <div class="paid-progress-fill" id="paid-progress-fill" style="width: 0%"></div>
             </div>
           </div>
 
@@ -383,10 +395,26 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="tx-amount" class="form-label">Valor</label>
-                <div class="input-prefix-wrap">
+                <div class="input-prefix-wrap has-suffix">
                   <span class="input-prefix" aria-hidden="true">R$</span>
                   <input type="text" inputmode="decimal" id="tx-amount" name="amount" placeholder="0,00"
                     autocomplete="off" required />
+                  <button type="button" class="input-suffix-btn" id="btn-inline-calc"
+                    aria-label="Calcular valor na calculadora" title="Abrir calculadora">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="16" height="20" x="4" y="2" rx="2" />
+                      <line x1="8" x2="16" y1="6" y2="6" />
+                      <line x1="16" x2="16" y1="14" y2="18" />
+                      <path d="M16 10h.01" />
+                      <path d="M12 10h.01" />
+                      <path d="M8 10h.01" />
+                      <path d="M12 14h.01" />
+                      <path d="M8 14h.01" />
+                      <path d="M12 18h.01" />
+                      <path d="M8 18h.01" />
+                    </svg>
+                  </button>
                 </div>
                 <span class="field-error" id="error-amount" role="alert"></span>
               </div>
@@ -448,19 +476,36 @@
               </div>
             </fieldset>
 
-            <!-- Category -->
-            <div class="form-group">
-              <label for="tx-category" class="form-label">Categoria</label>
-              <select id="tx-category" name="category" required></select>
+            <!-- Category + Optional Note -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="tx-category" class="form-label">Categoria</label>
+                <select id="tx-category" name="category" required></select>
+              </div>
+
+              <div class="form-group">
+                <label for="tx-note" class="form-label">
+                  Observação <span class="label-hint">(opc.)</span>
+                </label>
+                <input type="text" id="tx-note" name="note" placeholder="Ex: Parcela 2/6..." maxlength="120"
+                  autocomplete="off" />
+              </div>
             </div>
 
-            <!-- Optional Note -->
-            <div class="form-group">
-              <label for="tx-note" class="form-label">
-                Observação <span class="label-hint">(opcional)</span>
+            <!-- Paid Status Toggle (only for Expenses) -->
+            <div class="form-group" id="paid-status-group">
+              <label class="paid-switch-card" for="tx-paid">
+                <div class="paid-switch-copy">
+                  <span class="paid-switch-title">Despesa já quitada</span>
+                  <span class="paid-switch-hint">Desmarque se ainda estiver pendente</span>
+                </div>
+                <span class="switch-control">
+                  <input type="checkbox" id="tx-paid" name="paid" checked />
+                  <span class="switch-track" aria-hidden="true">
+                    <span class="switch-thumb"></span>
+                  </span>
+                </span>
               </label>
-              <input type="text" id="tx-note" name="note" placeholder="Ex: Parcela 2/6, Mercado do mês..."
-                maxlength="120" autocomplete="off" />
             </div>
 
             <button type="submit" class="btn btn-submit btn-submit-expense" id="btn-submit-tx">
@@ -471,6 +516,55 @@
       </aside>
     </div>
   </main>
+
+  <!-- Insights & Charts Modal -->
+  <dialog id="insights-modal" class="modal modal-wide" aria-labelledby="insights-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="insights-modal-title">Análises do Período</h2>
+          <p class="modal-subtitle" id="insights-modal-subtitle">Comparativo do casal e distribuição de gastos</p>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-insights" aria-label="Fechar análises">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body insights-modal-body">
+        <section class="insights-grid" aria-label="Análises financeiras do casal">
+          <!-- Couple Breakdown Panel -->
+          <article class="insight-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Balanço por Pessoa</h3>
+                <p class="card-subtitle">Comparativo de receitas e gastos no período</p>
+              </div>
+            </div>
+            <div id="couple-breakdown-content" class="couple-breakdown">
+              <!-- Rendered by JS -->
+            </div>
+          </article>
+
+          <!-- Category Donut Panel -->
+          <article class="insight-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Despesas por Categoria</h3>
+                <p class="card-subtitle" id="category-chart-subtitle">Distribuição dos gastos</p>
+              </div>
+            </div>
+            <div id="category-breakdown-content" class="category-breakdown">
+              <!-- Rendered by JS -->
+            </div>
+          </article>
+        </section>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Couple Settings & Data Modal -->
   <dialog id="settings-modal" class="modal" aria-labelledby="settings-modal-title">
@@ -556,6 +650,141 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Floating Draggable Calculator -->
+  <section id="calc-modal" class="calc-floating" role="dialog" aria-modal="false" aria-labelledby="calc-modal-title"
+    tabindex="-1" hidden>
+    <div class="modal-card calc-card">
+      <div class="modal-header calc-header" id="calc-drag-handle" title="Arraste para mover a calculadora">
+        <div class="calc-title-wrap">
+          <span class="calc-grip" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="9" cy="6" r="1.8" />
+              <circle cx="15" cy="6" r="1.8" />
+              <circle cx="9" cy="12" r="1.8" />
+              <circle cx="15" cy="12" r="1.8" />
+              <circle cx="9" cy="18" r="1.8" />
+              <circle cx="15" cy="18" r="1.8" />
+            </svg>
+          </span>
+          <span class="calc-title-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect width="16" height="20" x="4" y="2" rx="2" />
+              <line x1="8" x2="16" y1="6" y2="6" />
+              <line x1="16" x2="16" y1="14" y2="18" />
+              <path d="M16 10h.01" />
+              <path d="M12 10h.01" />
+              <path d="M8 10h.01" />
+              <path d="M12 14h.01" />
+              <path d="M8 14h.01" />
+              <path d="M12 18h.01" />
+              <path d="M8 18h.01" />
+            </svg>
+          </span>
+          <div>
+            <h2 class="modal-title calc-modal-title" id="calc-modal-title">Calculadora</h2>
+            <p class="modal-subtitle calc-drag-hint" id="calc-mini-preview">Arraste para mover</p>
+          </div>
+        </div>
+        <div class="calc-window-actions">
+          <button type="button" class="icon-btn calc-win-btn" id="btn-minimize-calc" aria-label="Minimizar calculadora"
+            title="Minimizar / Expandir">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <button type="button" class="icon-btn calc-win-btn" id="btn-close-calc" aria-label="Fechar calculadora"
+            title="Fechar (Esc)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="calc-body" id="calc-body">
+        <!-- Display -->
+        <div class="calc-display" aria-live="polite">
+          <div class="calc-display-top">
+            <span class="calc-expression" id="calc-expression"></span>
+            <button type="button" class="calc-copy-btn" id="btn-calc-copy" title="Copiar valor"
+              aria-label="Copiar resultado">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+              </svg>
+            </button>
+          </div>
+          <output class="calc-result" id="calc-result" aria-label="Resultado da calculadora">0</output>
+        </div>
+
+        <!-- Quick Couple Shortcuts -->
+        <div class="calc-shortcuts" role="group" aria-label="Atalhos financeiros rápidos">
+          <button type="button" class="calc-chip" data-calc-shortcut="half" title="Dividir valor atual por 2 (50/50)">
+            ÷ 2 (Casal)
+          </button>
+          <button type="button" class="calc-chip" data-calc-shortcut="plus10" title="Somar 10% (ex: taxa de serviço)">
+            +10%
+          </button>
+          <button type="button" class="calc-chip" data-calc-shortcut="minus10" title="Aplicar 10% de desconto">
+            −10%
+          </button>
+        </div>
+
+        <!-- Keypad -->
+        <div class="calc-keypad" id="calc-keypad">
+          <button type="button" class="calc-key calc-key-util" data-calc-action="clear"
+            title="Limpar (Delete)">C</button>
+          <button type="button" class="calc-key calc-key-util" data-calc-action="backspace"
+            aria-label="Apagar último dígito" title="Apagar (Backspace)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
+              <line x1="18" x2="12" y1="9" y2="15" />
+              <line x1="12" x2="18" y1="9" y2="15" />
+            </svg>
+          </button>
+          <button type="button" class="calc-key calc-key-util" data-calc-action="percent"
+            title="Porcentagem (%)">%</button>
+          <button type="button" class="calc-key calc-key-op" data-calc-op="/" aria-label="Dividir">÷</button>
+
+          <button type="button" class="calc-key" data-calc-digit="7">7</button>
+          <button type="button" class="calc-key" data-calc-digit="8">8</button>
+          <button type="button" class="calc-key" data-calc-digit="9">9</button>
+          <button type="button" class="calc-key calc-key-op" data-calc-op="*" aria-label="Multiplicar">×</button>
+
+          <button type="button" class="calc-key" data-calc-digit="4">4</button>
+          <button type="button" class="calc-key" data-calc-digit="5">5</button>
+          <button type="button" class="calc-key" data-calc-digit="6">6</button>
+          <button type="button" class="calc-key calc-key-op" data-calc-op="-" aria-label="Subtrair">−</button>
+
+          <button type="button" class="calc-key" data-calc-digit="1">1</button>
+          <button type="button" class="calc-key" data-calc-digit="2">2</button>
+          <button type="button" class="calc-key" data-calc-digit="3">3</button>
+          <button type="button" class="calc-key calc-key-op" data-calc-op="+" aria-label="Somar">+</button>
+
+          <button type="button" class="calc-key calc-key-zero" data-calc-digit="0">0</button>
+          <button type="button" class="calc-key" data-calc-action="decimal" aria-label="Vírgula decimal">,</button>
+          <button type="button" class="calc-key calc-key-equals" data-calc-action="equals"
+            aria-label="Calcular resultado">=</button>
+        </div>
+
+        <!-- Apply to Transaction Form -->
+        <button type="button" class="btn btn-primary calc-apply-btn" id="btn-calc-apply">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span>Usar valor na transação</span>
+        </button>
+      </div>
+    </div>
+  </section>
 
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>

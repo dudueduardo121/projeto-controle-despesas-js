@@ -9,6 +9,7 @@
     TRANSACTIONS: 'nosso_saldo_transactions_v2',
     SETTINGS: 'nosso_saldo_settings_v2',
     THEME: 'nosso_saldo_theme',
+    CALC_POS: 'nosso_saldo_calc_pos',
     LEGACY: 'transacoes',
   };
 
@@ -91,9 +92,7 @@
     showAllMonths: false,
     scopeFilter: 'all', // 'all' | 'partner1' | 'partner2' | 'shared'
     searchQuery: '',
-    typeFilter: 'all', // 'all' | 'income' | 'expense'
-    categoryFilter: 'all',
-    sortBy: 'date-desc',
+    quickFilter: 'all', // 'all' | 'pending' | 'paid' | 'income'
     editingId: null,
     draftColors: { partner1: '#2563eb', partner2: '#db2777' },
   };
@@ -109,6 +108,8 @@
     btnToggleAllMonths: document.getElementById('btn-toggle-all-months'),
     currentPeriodLabel: document.getElementById('current-period-label'),
     btnOpenSettings: document.getElementById('btn-open-settings'),
+    btnOpenCalc: document.getElementById('btn-open-calc'),
+    btnInlineCalc: document.getElementById('btn-inline-calc'),
     btnThemeToggle: document.getElementById('btn-theme-toggle'),
     btnFocusForm: document.getElementById('btn-focus-form'),
 
@@ -118,6 +119,7 @@
     tabAvatarP2: document.getElementById('tab-avatar-p2'),
     tabNameP2: document.getElementById('tab-name-p2'),
     btnSplitBadge: document.getElementById('btn-split-badge'),
+    btnOpenInsights: document.getElementById('btn-open-insights'),
     splitModeLabel: document.getElementById('split-mode-label'),
 
     kpiBalance: document.getElementById('kpi-balance'),
@@ -144,9 +146,13 @@
     btnExportCsv: document.getElementById('btn-export-csv'),
 
     filterSearch: document.getElementById('filter-search'),
-    filterType: document.getElementById('filter-type'),
-    filterCategory: document.getElementById('filter-category'),
-    filterSort: document.getElementById('filter-sort'),
+    quickFilterChips: document.querySelectorAll('.filter-chip'),
+
+    paidProgressBar: document.getElementById('paid-progress-bar'),
+    paidProgressLabel: document.getElementById('paid-progress-label'),
+    paidProgressRemaining: document.getElementById('paid-progress-remaining'),
+    paidProgressbar: document.getElementById('paid-progressbar'),
+    paidProgressFill: document.getElementById('paid-progress-fill'),
 
     formCard: document.getElementById('transaction-form-card'),
     formHeading: document.getElementById('form-heading'),
@@ -158,6 +164,8 @@
     txAmount: document.getElementById('tx-amount'),
     txDate: document.getElementById('tx-date'),
     txCategory: document.getElementById('tx-category'),
+    paidStatusGroup: document.getElementById('paid-status-group'),
+    txPaid: document.getElementById('tx-paid'),
     txNote: document.getElementById('tx-note'),
     errorTitle: document.getElementById('error-title'),
     errorAmount: document.getElementById('error-amount'),
@@ -173,6 +181,9 @@
 
     settingsModal: document.getElementById('settings-modal'),
     btnCloseSettings: document.getElementById('btn-close-settings'),
+    insightsModal: document.getElementById('insights-modal'),
+    btnCloseInsights: document.getElementById('btn-close-insights'),
+    insightsModalSubtitle: document.getElementById('insights-modal-subtitle'),
     settingsForm: document.getElementById('settings-form'),
     settingP1Name: document.getElementById('setting-p1-name'),
     settingP2Name: document.getElementById('setting-p2-name'),
@@ -182,6 +193,18 @@
     inputImportJson: document.getElementById('input-import-json'),
     btnModalDemo: document.getElementById('btn-modal-demo'),
     btnClearAll: document.getElementById('btn-clear-all'),
+
+    calcModal: document.getElementById('calc-modal'),
+    calcDragHandle: document.getElementById('calc-drag-handle'),
+    calcBody: document.getElementById('calc-body'),
+    calcMiniPreview: document.getElementById('calc-mini-preview'),
+    btnMinimizeCalc: document.getElementById('btn-minimize-calc'),
+    btnCloseCalc: document.getElementById('btn-close-calc'),
+    calcExpression: document.getElementById('calc-expression'),
+    calcResult: document.getElementById('calc-result'),
+    btnCalcCopy: document.getElementById('btn-calc-copy'),
+    calcKeypad: document.getElementById('calc-keypad'),
+    btnCalcApply: document.getElementById('btn-calc-apply'),
 
     toastContainer: document.getElementById('toast-container'),
   };
@@ -362,6 +385,7 @@
                   date: today,
                   owner: 'shared',
                   paidBy: isExpense ? 'joint' : null,
+                  paid: isExpense ? true : null,
                   category: isExpense ? 'outros_despesa' : 'outros_receita',
                   note: 'Migrado da versão anterior',
                   createdAt: Date.now(),
@@ -485,12 +509,21 @@
     return periodTxs.filter((tx) => tx.owner === state.scopeFilter);
   }
 
+  function isExpensePaid(tx) {
+    return tx.paid !== false;
+  }
+
   function getFilteredListTransactions(scopedTxs) {
     const query = state.searchQuery.trim().toLowerCase();
 
     const filtered = scopedTxs.filter((tx) => {
-      if (state.typeFilter !== 'all' && tx.type !== state.typeFilter) return false;
-      if (state.categoryFilter !== 'all' && tx.category !== state.categoryFilter) return false;
+      if (state.quickFilter === 'income' && tx.type !== 'income') return false;
+      if (state.quickFilter === 'pending') {
+        if (tx.type !== 'expense' || isExpensePaid(tx)) return false;
+      }
+      if (state.quickFilter === 'paid') {
+        if (tx.type !== 'expense' || !isExpensePaid(tx)) return false;
+      }
       if (query) {
         const catLabel = getCategoryInfo(tx.category, tx.type).label.toLowerCase();
         const ownerLabel = getOwnerMeta(tx.owner).label.toLowerCase();
@@ -500,19 +533,9 @@
       return true;
     });
 
-    filtered.sort((a, b) => {
-      switch (state.sortBy) {
-        case 'date-asc':
-          return a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0);
-        case 'amount-desc':
-          return b.amount - a.amount;
-        case 'amount-asc':
-          return a.amount - b.amount;
-        case 'date-desc':
-        default:
-          return b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0);
-      }
-    });
+    filtered.sort(
+      (a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)
+    );
 
     return filtered;
   }
@@ -866,13 +889,40 @@
     `;
   }
 
+  function renderPaidProgress(scopedTxs) {
+    const expenses = scopedTxs.filter((tx) => tx.type === 'expense');
+
+    if (expenses.length === 0) {
+      dom.paidProgressBar.hidden = true;
+      return;
+    }
+
+    const paidExpenses = expenses.filter(isExpensePaid);
+    const pendingExpenses = expenses.filter((tx) => !isExpensePaid(tx));
+    const paidCount = paidExpenses.length;
+    const totalCount = expenses.length;
+    const pct = Math.round((paidCount / totalCount) * 100);
+    const pendingAmount = pendingExpenses.reduce((sum, tx) => sum + tx.amount, 0);
+    const allPaid = paidCount === totalCount;
+
+    dom.paidProgressBar.hidden = false;
+    dom.paidProgressBar.classList.toggle('is-complete', allPaid);
+
+    const noun = totalCount === 1 ? 'despesa quitada' : 'despesas quitadas';
+    dom.paidProgressLabel.textContent = `${paidCount} de ${totalCount} ${noun} (${pct}%)`;
+    dom.paidProgressRemaining.textContent = allPaid
+      ? 'Todas as despesas quitadas ✓'
+      : `Falta quitar: ${formatCurrency(pendingAmount)}`;
+
+    dom.paidProgressbar.setAttribute('aria-valuenow', String(pct));
+    dom.paidProgressFill.style.width = `${pct}%`;
+  }
+
   function renderTransactionsList(filteredTxs) {
     dom.transactionsCount.textContent = String(filteredTxs.length);
 
     const hasActiveFilters =
-      state.searchQuery.trim() !== '' ||
-      state.typeFilter !== 'all' ||
-      state.categoryFilter !== 'all';
+      state.searchQuery.trim() !== '' || state.quickFilter !== 'all';
 
     if (filteredTxs.length === 0) {
       dom.transactionsList.innerHTML = '';
@@ -902,10 +952,12 @@
       const cat = getCategoryInfo(tx.category, tx.type);
       const ownerMeta = getOwnerMeta(tx.owner);
       const isExpense = tx.type === 'expense';
+      const isPaid = isExpense ? isExpensePaid(tx) : null;
       const sign = isExpense ? '−' : '+';
 
       const li = document.createElement('li');
-      li.className = `tx-item${state.editingId === tx.id ? ' is-editing' : ''}`;
+      const statusClass = isExpense ? (isPaid ? ' tx-expense-paid' : ' tx-expense-pending') : '';
+      li.className = `tx-item${statusClass}${state.editingId === tx.id ? ' is-editing' : ''}`;
       li.dataset.id = tx.id;
 
       const paidByChip =
@@ -915,6 +967,26 @@
 
       const noteHtml = tx.note
         ? `<div class="tx-note" title="${escapeHtml(tx.note)}">${escapeHtml(tx.note)}</div>`
+        : '';
+
+      const paidToggleHtml = isExpense
+        ? `<button
+            type="button"
+            class="paid-toggle-btn ${isPaid ? 'is-paid' : 'is-pending'}"
+            data-action="toggle-paid"
+            data-id="${escapeHtml(tx.id)}"
+            aria-pressed="${isPaid}"
+            title="${isPaid ? 'Clique para marcar como pendente' : 'Clique para marcar como quitada'}"
+          >
+            <span class="paid-toggle-icon" aria-hidden="true">
+              ${
+                isPaid
+                  ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+                  : ''
+              }
+            </span>
+            <span>${isPaid ? 'Quitada' : 'Pendente'}</span>
+          </button>`
         : '';
 
       li.innerHTML = `
@@ -940,6 +1012,7 @@
           </div>
         </div>
         <div class="tx-right">
+          ${paidToggleHtml}
           <span class="tx-amount ${isExpense ? 'text-expense' : 'text-income'}">
             ${sign} ${formatCurrency(tx.amount)}
           </span>
@@ -975,27 +1048,6 @@
     dom.transactionsList.appendChild(fragment);
   }
 
-  function populateFilterCategories() {
-    const currentVal = dom.filterCategory.value;
-    const options = [
-      '<option value="all">Todas as categorias</option>',
-      '<optgroup label="Despesas">',
-      ...CATEGORIES.expense.map(
-        (c) => `<option value="${c.id}">${c.icon} ${escapeHtml(c.label)}</option>`
-      ),
-      '</optgroup>',
-      '<optgroup label="Receitas">',
-      ...CATEGORIES.income.map(
-        (c) => `<option value="${c.id}">${c.icon} ${escapeHtml(c.label)}</option>`
-      ),
-      '</optgroup>',
-    ];
-    dom.filterCategory.innerHTML = options.join('');
-    if ([...dom.filterCategory.options].some((o) => o.value === currentVal)) {
-      dom.filterCategory.value = currentVal;
-    }
-  }
-
   function renderAll() {
     syncPartnerBranding();
     renderPeriodHeader();
@@ -1007,6 +1059,7 @@
     renderKPIs(periodTxs, scopedTxs);
     renderCoupleBreakdown(periodTxs);
     renderCategoryBreakdown(scopedTxs);
+    renderPaidProgress(scopedTxs);
     renderTransactionsList(filteredTxs);
   }
 
@@ -1042,6 +1095,9 @@
     const showPaidBy = type === 'expense' && owner === 'shared';
     dom.paidByGroup.hidden = !showPaidBy;
 
+    // Show "Despesa já quitada" switch only for Expenses
+    dom.paidStatusGroup.hidden = type !== 'expense';
+
     // Adapt submit button color & label
     const isEditing = Boolean(state.editingId);
     dom.btnSubmitTx.classList.toggle('btn-submit-expense', type === 'expense');
@@ -1073,6 +1129,7 @@
     dom.txAmount.value = '';
     dom.txNote.value = '';
     dom.txDate.value = getDefaultFormDate();
+    dom.txPaid.checked = true;
 
     setSelectedRadioValue('tx-type', currentType);
     setSelectedRadioValue('tx-owner', currentOwner);
@@ -1112,6 +1169,7 @@
     dom.txAmount.value = formatInputAmount(tx.amount);
     dom.txDate.value = tx.date;
     dom.txNote.value = tx.note || '';
+    dom.txPaid.checked = tx.type === 'expense' ? isExpensePaid(tx) : true;
 
     setSelectedRadioValue('tx-owner', tx.owner);
     if (tx.paidBy) {
@@ -1141,6 +1199,7 @@
     const type = getSelectedRadioValue('tx-type') || 'expense';
     const owner = getSelectedRadioValue('tx-owner') || 'partner1';
     const paidBy = type === 'expense' && owner === 'shared' ? getSelectedRadioValue('tx-paid-by') || 'partner1' : null;
+    const paid = type === 'expense' ? Boolean(dom.txPaid.checked) : null;
     const category = dom.txCategory.value;
     const note = dom.txNote.value.trim();
 
@@ -1189,6 +1248,7 @@
           date,
           owner,
           paidBy,
+          paid,
           category,
           note,
         };
@@ -1205,6 +1265,7 @@
         date,
         owner,
         paidBy,
+        paid,
         category,
         note,
         createdAt: Date.now(),
@@ -1222,6 +1283,24 @@
 
     renderAll();
     dom.txTitle.focus();
+  }
+
+  function toggleTransactionPaid(id) {
+    const tx = state.transactions.find((item) => item.id === id);
+    if (!tx || tx.type !== 'expense') return;
+
+    const nextPaid = !isExpensePaid(tx);
+    tx.paid = nextPaid;
+    saveTransactions();
+    renderAll();
+
+    showToast(
+      nextPaid
+        ? `"${tx.title}" marcada como quitada ✓`
+        : `"${tx.title}" marcada como pendente.`,
+      nextPaid ? 'success' : 'info',
+      { duration: 2400 }
+    );
   }
 
   function deleteTransaction(id) {
@@ -1352,6 +1431,7 @@
         date: `${y}-${m}-05`,
         owner: 'shared',
         paidBy: 'partner1',
+        paid: true,
         category: 'moradia',
         note: 'Apartamento',
         createdAt: Date.now() - 8000,
@@ -1364,6 +1444,7 @@
         date: `${y}-${m}-08`,
         owner: 'shared',
         paidBy: 'partner2',
+        paid: true,
         category: 'alimentacao',
         note: 'Compras mensais',
         createdAt: Date.now() - 7500,
@@ -1376,6 +1457,7 @@
         date: `${y}-${m}-10`,
         owner: 'shared',
         paidBy: 'partner1',
+        paid: false,
         category: 'contas',
         note: 'Débito automático',
         createdAt: Date.now() - 7000,
@@ -1388,6 +1470,7 @@
         date: `${y}-${m}-12`,
         owner: 'shared',
         paidBy: 'partner2',
+        paid: true,
         category: 'lazer',
         note: 'Restaurante italiano',
         createdAt: Date.now() - 6500,
@@ -1400,6 +1483,7 @@
         date: `${y}-${m}-06`,
         owner: 'partner1',
         paidBy: null,
+        paid: false,
         category: 'saude',
         note: 'Plano mensal',
         createdAt: Date.now() - 6000,
@@ -1412,6 +1496,7 @@
         date: `${y}-${m}-14`,
         owner: 'partner2',
         paidBy: null,
+        paid: true,
         category: 'transporte',
         note: '',
         createdAt: Date.now() - 5500,
@@ -1436,6 +1521,7 @@
         date: `${y}-${m}-16`,
         owner: 'shared',
         paidBy: 'joint',
+        paid: true,
         category: 'investimentos',
         note: 'Aporte mensal conjunto',
         createdAt: Date.now() - 4500,
@@ -1460,11 +1546,12 @@
 
     const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
-    const headers = ['Data', 'Descrição', 'Tipo', 'Valor (R$)', 'Pertence a', 'Pago por', 'Categoria', 'Observação'];
+    const headers = ['Data', 'Descrição', 'Tipo', 'Status', 'Valor (R$)', 'Pertence a', 'Pago por', 'Categoria', 'Observação'];
     const rows = filteredTxs.map((tx) => [
       tx.date,
       tx.title,
       tx.type === 'income' ? 'Receita' : 'Despesa',
+      tx.type === 'expense' ? (isExpensePaid(tx) ? 'Quitada' : 'Pendente') : '-',
       (tx.type === 'expense' ? -tx.amount : tx.amount).toFixed(2).replace('.', ','),
       getOwnerMeta(tx.owner).label,
       tx.owner === 'shared' && tx.type === 'expense' ? getPaidByLabel(tx.paidBy) : '-',
@@ -1600,6 +1687,17 @@
     dom.btnThemeToggle.addEventListener('click', toggleTheme);
     dom.btnOpenSettings.addEventListener('click', openSettingsModal);
     dom.btnSplitBadge.addEventListener('click', openSettingsModal);
+    dom.btnOpenInsights.addEventListener('click', () => {
+      const periodText = state.showAllMonths
+        ? 'Todos os meses'
+        : `${MONTH_NAMES[state.selectedMonth]} ${state.selectedYear}`;
+      dom.insightsModalSubtitle.textContent = `${periodText} • ${state.settings.partner1.name} & ${state.settings.partner2.name}`;
+      dom.insightsModal.showModal();
+    });
+    dom.btnCloseInsights.addEventListener('click', () => dom.insightsModal.close());
+    dom.insightsModal.addEventListener('click', (e) => {
+      if (e.target === dom.insightsModal) dom.insightsModal.close();
+    });
     dom.btnFocusForm.addEventListener('click', () => {
       dom.formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
       dom.txTitle.focus();
@@ -1640,6 +1738,7 @@
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const { action, id } = btn.dataset;
+      if (action === 'toggle-paid') toggleTransactionPaid(id);
       if (action === 'edit') startEditingTransaction(id);
       if (action === 'delete') deleteTransaction(id);
     });
@@ -1650,28 +1749,27 @@
       renderAll();
     });
 
-    dom.filterType.addEventListener('change', (e) => {
-      state.typeFilter = e.target.value;
-      renderAll();
-    });
-
-    dom.filterCategory.addEventListener('change', (e) => {
-      state.categoryFilter = e.target.value;
-      renderAll();
-    });
-
-    dom.filterSort.addEventListener('change', (e) => {
-      state.sortBy = e.target.value;
-      renderAll();
+    dom.quickFilterChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.quickFilter = chip.dataset.quickFilter;
+        dom.quickFilterChips.forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle('is-active', active);
+          c.setAttribute('aria-selected', String(active));
+        });
+        renderAll();
+      });
     });
 
     dom.btnClearFilters.addEventListener('click', () => {
       state.searchQuery = '';
-      state.typeFilter = 'all';
-      state.categoryFilter = 'all';
+      state.quickFilter = 'all';
       dom.filterSearch.value = '';
-      dom.filterType.value = 'all';
-      dom.filterCategory.value = 'all';
+      dom.quickFilterChips.forEach((c) => {
+        const active = c.dataset.quickFilter === 'all';
+        c.classList.toggle('is-active', active);
+        c.setAttribute('aria-selected', String(active));
+      });
       renderAll();
     });
 
@@ -1727,15 +1825,563 @@
       });
     });
 
-    // Keyboard shortcut: press "n" outside inputs to focus new transaction
+    // Keyboard shortcuts: smart routing so typing in expense inputs always works smoothly
     document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (dom.settingsModal.open) return;
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      e.preventDefault();
-      dom.txTitle.focus();
+      if (dom.settingsModal.open || dom.insightsModal.open) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const activeTag = document.activeElement?.tagName;
+      const isTypingInForm = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
+      // When floating calculator is open & expanded and user is NOT typing in a page input
+      if (calcState.isOpen && !calcState.isMinimized && !isTypingInForm) {
+        if (handleCalcKeydown(e)) return;
+      }
+
+      if (isTypingInForm) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'n') {
+        e.preventDefault();
+        dom.txTitle.focus();
+      } else if (key === 'c') {
+        e.preventDefault();
+        toggleCalculatorModal();
+      }
     });
+
+    // Floating draggable calculator events
+    dom.btnOpenCalc.addEventListener('click', toggleCalculatorModal);
+    dom.btnInlineCalc.addEventListener('click', () => openCalculatorModal(true));
+    dom.btnMinimizeCalc.addEventListener('click', toggleMinimizeCalculator);
+    dom.btnCloseCalc.addEventListener('click', closeCalculatorModal);
+
+    // Double-click header to minimize/expand
+    dom.calcDragHandle.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button')) return;
+      toggleMinimizeCalculator();
+    });
+
+    // Click inside calculator moves focus back so physical keyboard controls it immediately
+    dom.calcModal.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('button')) {
+        dom.calcModal.focus({ preventScroll: true });
+      }
+    });
+
+    initCalcDragAndDrop();
+    window.addEventListener('resize', () => {
+      if (calcState.isOpen) clampCalcPosition(false);
+    });
+
+    dom.calcKeypad.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.calcDigit !== undefined) {
+        calcInputDigit(btn.dataset.calcDigit);
+      } else if (btn.dataset.calcOp) {
+        calcHandleOperator(btn.dataset.calcOp);
+      } else if (btn.dataset.calcAction) {
+        const action = btn.dataset.calcAction;
+        if (action === 'clear') calcClear();
+        if (action === 'backspace') calcBackspace();
+        if (action === 'decimal') calcInputDecimal();
+        if (action === 'percent') calcPercent();
+        if (action === 'equals') calcEvaluate();
+      }
+    });
+
+    dom.calcModal.querySelectorAll('[data-calc-shortcut]').forEach((chip) => {
+      chip.addEventListener('click', () => calcApplyShortcut(chip.dataset.calcShortcut));
+    });
+
+    dom.btnCalcCopy.addEventListener('click', copyCalcResult);
+    dom.btnCalcApply.addEventListener('click', applyCalcToForm);
+  }
+
+  /* ==========================================================================
+     Calculator Modal Module
+     ========================================================================== */
+
+  const OP_SYMBOLS = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+  const calcState = {
+    display: '0',
+    previous: null,
+    operator: null,
+    waitingForOperand: false,
+    expression: '',
+    hasError: false,
+    isOpen: false,
+    isMinimized: false,
+    pos: null,
+  };
+
+  function roundCalcNumber(num) {
+    return Math.round(num * 1e10) / 1e10;
+  }
+
+  function formatCalcNumberBR(num) {
+    if (!Number.isFinite(num)) return 'Erro';
+    const rounded = roundCalcNumber(num);
+    const [intPart, decPart] = String(rounded).split('.');
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return decPart !== undefined ? `${formattedInt},${decPart}` : formattedInt;
+  }
+
+  function formatCalcDisplayString(raw) {
+    if (calcState.hasError) return raw;
+    const isNeg = raw.startsWith('-');
+    const unsigned = isNeg ? raw.slice(1) : raw;
+    const [intPart, decPart] = unsigned.split('.');
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const prefix = isNeg ? '−' : '';
+    return decPart !== undefined ? `${prefix}${formattedInt},${decPart}` : `${prefix}${formattedInt}`;
+  }
+
+  function renderCalculator() {
+    const formatted = formatCalcDisplayString(calcState.display);
+    dom.calcResult.textContent = formatted;
+    dom.calcResult.classList.toggle('is-error', calcState.hasError);
+    dom.calcResult.classList.toggle('is-compact', !calcState.hasError && formatted.length > 11);
+    dom.calcExpression.textContent = calcState.expression;
+    dom.calcMiniPreview.textContent = calcState.isMinimized
+      ? `Resultado: ${formatted}`
+      : 'Arraste para mover';
+
+    dom.calcKeypad.querySelectorAll('.calc-key-op').forEach((btn) => {
+      btn.classList.toggle(
+        'is-active',
+        calcState.waitingForOperand && calcState.operator === btn.dataset.calcOp
+      );
+    });
+  }
+
+  function calcClear() {
+    calcState.display = '0';
+    calcState.previous = null;
+    calcState.operator = null;
+    calcState.waitingForOperand = false;
+    calcState.expression = '';
+    calcState.hasError = false;
+    renderCalculator();
+  }
+
+  function calcCompute(a, b, op) {
+    switch (op) {
+      case '+':
+        return roundCalcNumber(a + b);
+      case '-':
+        return roundCalcNumber(a - b);
+      case '*':
+        return roundCalcNumber(a * b);
+      case '/':
+        if (b === 0) return NaN;
+        return roundCalcNumber(a / b);
+      default:
+        return b;
+    }
+  }
+
+  function calcInputDigit(digit) {
+    if (calcState.hasError) calcClear();
+
+    if (calcState.waitingForOperand) {
+      calcState.display = digit;
+      calcState.waitingForOperand = false;
+      if (!calcState.operator) calcState.expression = '';
+    } else {
+      if (calcState.display.replace(/[^0-9]/g, '').length >= 12) return;
+      calcState.display = calcState.display === '0' ? digit : calcState.display + digit;
+    }
+    renderCalculator();
+  }
+
+  function calcInputDecimal() {
+    if (calcState.hasError) calcClear();
+
+    if (calcState.waitingForOperand) {
+      calcState.display = '0.';
+      calcState.waitingForOperand = false;
+      if (!calcState.operator) calcState.expression = '';
+    } else if (!calcState.display.includes('.')) {
+      calcState.display += '.';
+    }
+    renderCalculator();
+  }
+
+  function calcBackspace() {
+    if (calcState.hasError) {
+      calcClear();
+      return;
+    }
+    if (calcState.waitingForOperand) return;
+
+    if (calcState.display.length <= 1 || (calcState.display.length === 2 && calcState.display.startsWith('-'))) {
+      calcState.display = '0';
+    } else {
+      calcState.display = calcState.display.slice(0, -1);
+    }
+    renderCalculator();
+  }
+
+  function calcHandleOperator(nextOp) {
+    if (calcState.hasError) calcClear();
+    const currentVal = Number(calcState.display);
+
+    if (calcState.operator && calcState.waitingForOperand) {
+      calcState.operator = nextOp;
+      calcState.expression = `${formatCalcNumberBR(calcState.previous)} ${OP_SYMBOLS[nextOp]}`;
+      renderCalculator();
+      return;
+    }
+
+    if (calcState.previous === null) {
+      calcState.previous = currentVal;
+    } else if (calcState.operator) {
+      const result = calcCompute(calcState.previous, currentVal, calcState.operator);
+      if (!Number.isFinite(result)) {
+        calcSetError('Divisão por zero');
+        return;
+      }
+      calcState.display = String(result);
+      calcState.previous = result;
+    }
+
+    calcState.operator = nextOp;
+    calcState.waitingForOperand = true;
+    calcState.expression = `${formatCalcNumberBR(calcState.previous)} ${OP_SYMBOLS[nextOp]}`;
+    renderCalculator();
+  }
+
+  function calcPercent() {
+    if (calcState.hasError) return;
+    const currentVal = Number(calcState.display);
+    let pctResult;
+
+    if (calcState.previous !== null && (calcState.operator === '+' || calcState.operator === '-')) {
+      pctResult = roundCalcNumber((calcState.previous * currentVal) / 100);
+    } else {
+      pctResult = roundCalcNumber(currentVal / 100);
+    }
+
+    calcState.display = String(pctResult);
+    calcState.waitingForOperand = false;
+    renderCalculator();
+  }
+
+  function calcEvaluate() {
+    if (calcState.hasError || !calcState.operator || calcState.previous === null) return;
+    const currentVal = Number(calcState.display);
+    const result = calcCompute(calcState.previous, currentVal, calcState.operator);
+
+    if (!Number.isFinite(result)) {
+      calcSetError('Divisão por zero');
+      return;
+    }
+
+    calcState.expression = `${formatCalcNumberBR(calcState.previous)} ${OP_SYMBOLS[calcState.operator]} ${formatCalcNumberBR(currentVal)} =`;
+    calcState.display = String(result);
+    calcState.previous = null;
+    calcState.operator = null;
+    calcState.waitingForOperand = true;
+    renderCalculator();
+  }
+
+  function calcApplyShortcut(shortcut) {
+    if (calcState.hasError) calcClear();
+    if (calcState.operator && !calcState.waitingForOperand) {
+      calcEvaluate();
+      if (calcState.hasError) return;
+    }
+
+    const currentVal = Number(calcState.display);
+    if (!Number.isFinite(currentVal)) return;
+
+    let result = currentVal;
+    let expr = '';
+
+    if (shortcut === 'half') {
+      result = roundCalcNumber(currentVal / 2);
+      expr = `${formatCalcNumberBR(currentVal)} ÷ 2 =`;
+    } else if (shortcut === 'plus10') {
+      result = roundCalcNumber(currentVal * 1.1);
+      expr = `${formatCalcNumberBR(currentVal)} + 10% =`;
+    } else if (shortcut === 'minus10') {
+      result = roundCalcNumber(currentVal * 0.9);
+      expr = `${formatCalcNumberBR(currentVal)} − 10% =`;
+    }
+
+    calcState.display = String(result);
+    calcState.previous = null;
+    calcState.operator = null;
+    calcState.waitingForOperand = true;
+    calcState.expression = expr;
+    renderCalculator();
+  }
+
+  function calcSetError(msg) {
+    calcState.display = msg;
+    calcState.previous = null;
+    calcState.operator = null;
+    calcState.waitingForOperand = true;
+    calcState.hasError = true;
+    renderCalculator();
+  }
+
+  function loadCalcPosition() {
+    if (calcState.pos) return calcState.pos;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.CALC_POS));
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        calcState.pos = { x: saved.x, y: saved.y };
+        return calcState.pos;
+      }
+    } catch {
+      // Ignore invalid saved position
+    }
+    // Default position: left side below header so the right-hand expense form stays visible
+    calcState.pos = { x: 24, y: 88 };
+    return calcState.pos;
+  }
+
+  function saveCalcPosition(x, y) {
+    calcState.pos = { x, y };
+    try {
+      localStorage.setItem(STORAGE_KEYS.CALC_POS, JSON.stringify(calcState.pos));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function applyCalcPosition(x, y) {
+    dom.calcModal.style.left = `${Math.round(x)}px`;
+    dom.calcModal.style.top = `${Math.round(y)}px`;
+  }
+
+  function clampCalcPosition(persist = false) {
+    const pos = loadCalcPosition();
+    const margin = 12;
+    const rect = dom.calcModal.getBoundingClientRect();
+    const width = rect.width || 348;
+    const height = rect.height || 460;
+
+    const maxX = Math.max(margin, window.innerWidth - width - margin);
+    const maxY = Math.max(margin, window.innerHeight - height - margin);
+
+    const clampedX = Math.min(Math.max(margin, pos.x), maxX);
+    const clampedY = Math.min(Math.max(margin, pos.y), maxY);
+
+    applyCalcPosition(clampedX, clampedY);
+    if (persist) {
+      saveCalcPosition(clampedX, clampedY);
+    } else {
+      calcState.pos = { x: clampedX, y: clampedY };
+    }
+  }
+
+  function initCalcDragAndDrop() {
+    let dragging = false;
+    let pointerId = null;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    dom.calcDragHandle.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      const rect = dom.calcModal.getBoundingClientRect();
+      dragging = true;
+      pointerId = e.pointerId;
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+
+      dom.calcModal.classList.add('is-dragging');
+      dom.calcDragHandle.setPointerCapture(pointerId);
+      e.preventDefault();
+    });
+
+    dom.calcDragHandle.addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+
+      const margin = 12;
+      const rect = dom.calcModal.getBoundingClientRect();
+      const maxX = Math.max(margin, window.innerWidth - rect.width - margin);
+      const maxY = Math.max(margin, window.innerHeight - rect.height - margin);
+
+      const nextX = Math.min(Math.max(margin, e.clientX - offsetX), maxX);
+      const nextY = Math.min(Math.max(margin, e.clientY - offsetY), maxY);
+
+      applyCalcPosition(nextX, nextY);
+      calcState.pos = { x: nextX, y: nextY };
+    });
+
+    const finishDrag = (e) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      dragging = false;
+      dom.calcModal.classList.remove('is-dragging');
+      if (dom.calcDragHandle.hasPointerCapture(pointerId)) {
+        dom.calcDragHandle.releasePointerCapture(pointerId);
+      }
+      pointerId = null;
+      if (calcState.pos) {
+        saveCalcPosition(calcState.pos.x, calcState.pos.y);
+      }
+    };
+
+    dom.calcDragHandle.addEventListener('pointerup', finishDrag);
+    dom.calcDragHandle.addEventListener('pointercancel', finishDrag);
+  }
+
+  function openCalculatorModal(seedFromForm) {
+    if (seedFromForm) {
+      const existingAmount = parseAmount(dom.txAmount.value);
+      if (Number.isFinite(existingAmount) && existingAmount > 0) {
+        calcState.display = String(existingAmount);
+        calcState.previous = null;
+        calcState.operator = null;
+        calcState.waitingForOperand = false;
+        calcState.expression = '';
+        calcState.hasError = false;
+      }
+      if (calcState.isMinimized) {
+        setCalcMinimized(false);
+      }
+    }
+
+    calcState.isOpen = true;
+    dom.calcModal.hidden = false;
+    dom.btnOpenCalc.classList.add('is-active');
+    dom.btnOpenCalc.setAttribute('aria-expanded', 'true');
+    renderCalculator();
+    clampCalcPosition(false);
+    dom.calcModal.focus({ preventScroll: true });
+  }
+
+  function closeCalculatorModal() {
+    calcState.isOpen = false;
+    dom.calcModal.hidden = true;
+    dom.btnOpenCalc.classList.remove('is-active');
+    dom.btnOpenCalc.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleCalculatorModal() {
+    if (calcState.isOpen) {
+      closeCalculatorModal();
+    } else {
+      openCalculatorModal(false);
+    }
+  }
+
+  function setCalcMinimized(minimized) {
+    calcState.isMinimized = minimized;
+    dom.calcBody.hidden = minimized;
+    dom.calcModal.classList.toggle('is-minimized', minimized);
+    dom.btnMinimizeCalc.setAttribute('aria-label', minimized ? 'Expandir calculadora' : 'Minimizar calculadora');
+    dom.btnMinimizeCalc.title = minimized ? 'Expandir' : 'Minimizar';
+    dom.btnMinimizeCalc.innerHTML = minimized
+      ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>';
+    renderCalculator();
+    if (calcState.isOpen) clampCalcPosition(false);
+  }
+
+  function toggleMinimizeCalculator() {
+    setCalcMinimized(!calcState.isMinimized);
+  }
+
+  function flashCalcKey(selector) {
+    const btn = dom.calcKeypad.querySelector(selector);
+    if (!btn) return;
+    btn.classList.add('is-pressed');
+    setTimeout(() => btn.classList.remove('is-pressed'), 120);
+  }
+
+  function handleCalcKeydown(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCalculatorModal();
+      return true;
+    }
+
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      calcInputDigit(e.key);
+      flashCalcKey(`[data-calc-digit="${e.key}"]`);
+      return true;
+    } else if (e.key === ',' || e.key === '.') {
+      e.preventDefault();
+      calcInputDecimal();
+      flashCalcKey('[data-calc-action="decimal"]');
+      return true;
+    } else if (['+', '-', '*', '/'].includes(e.key)) {
+      e.preventDefault();
+      calcHandleOperator(e.key);
+      flashCalcKey(`[data-calc-op="${e.key}"]`);
+      return true;
+    } else if (e.key === '%') {
+      e.preventDefault();
+      calcPercent();
+      flashCalcKey('[data-calc-action="percent"]');
+      return true;
+    } else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      calcEvaluate();
+      flashCalcKey('[data-calc-action="equals"]');
+      return true;
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      calcBackspace();
+      flashCalcKey('[data-calc-action="backspace"]');
+      return true;
+    } else if (e.key === 'Delete') {
+      e.preventDefault();
+      calcClear();
+      flashCalcKey('[data-calc-action="clear"]');
+      return true;
+    }
+
+    return false;
+  }
+
+  function copyCalcResult() {
+    if (calcState.hasError) return;
+    const val = Number(calcState.display);
+    const textToCopy = Number.isFinite(val) ? formatInputAmount(val) : calcState.display;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(textToCopy)
+        .then(() => showToast(`Valor ${textToCopy} copiado!`, 'info', { duration: 2000 }))
+        .catch(() => showToast('Não foi possível copiar o valor.', 'error'));
+    } else {
+      showToast(`Resultado: ${textToCopy}`, 'info', { duration: 2500 });
+    }
+  }
+
+  function applyCalcToForm() {
+    if (calcState.hasError) {
+      showToast('Limpe o erro antes de usar o valor.', 'error');
+      return;
+    }
+
+    if (calcState.operator && !calcState.waitingForOperand) {
+      calcEvaluate();
+      if (calcState.hasError) return;
+    }
+
+    const numericVal = Math.abs(Number(calcState.display));
+    if (!Number.isFinite(numericVal) || numericVal <= 0) {
+      showToast('Calcule um valor maior que zero para preencher a transação.', 'error');
+      return;
+    }
+
+    const rounded = Math.round(numericVal * 100) / 100;
+    dom.txAmount.value = formatInputAmount(rounded);
+    dom.errorAmount.textContent = '';
+    dom.txAmount.classList.remove('has-error');
+    dom.txAmount.focus();
+    showToast(`Valor ${formatCurrency(rounded)} preenchido no formulário.`, 'success', { duration: 2500 });
   }
 
   /* ==========================================================================
@@ -1745,7 +2391,6 @@
   function init() {
     initTheme();
     loadStorage();
-    populateFilterCategories();
     populateFormCategories('expense');
     dom.txDate.value = getTodayISO();
     updateFormDynamicState();
